@@ -5,14 +5,20 @@ let octocatImage;
 let heightScale = 1.0; // Scale factor for all orbit heights
 let velocityX = 0; // Residual horizontal velocity
 let velocityY = 0; // Residual vertical velocity
-let friction = 0.95; // Friction factor (0-1, lower = more decay)
-let defaultProportion = 1 / 3;
+let friction = 0.90; // Friction factor (0-1, lower = more decay)
+let defaultProportion = 1 / 2;
+let showImage;
+let contributionPreviewProportion = 1.91;
+let contributionPreviewHeight = 100;
+let contributionPreviewWidth = contributionPreviewHeight * contributionPreviewProportion;
+let contributionPreviewSpacing = 20;
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
   octocatImage = loadImage("/assets/octocat.png");
+  showImage = loadImage("https://opengraph.githubassets.com/1a2b3c/facebook/react/pull/27000");
   orbits = [
-    new Orbit({ width: 600, dots: [
+    new Orbit({ width: 550, height: 300, dots: [
         { angle: random(TWO_PI) },
         { angle: random(TWO_PI) }
       ]}),
@@ -23,11 +29,11 @@ function setup() {
   ];
 }
 
-function Orbit({width, dots}) {
+function Orbit({width, dots, height}) {
   return {
       width: width,
-      initialHeight: width * defaultProportion,
-      height: width * defaultProportion,
+      initialHeight: height ?? width * defaultProportion,
+      height: height ?? width * defaultProportion,
       dots: dots
     };
 }
@@ -62,7 +68,7 @@ function draw() {
   
   noFill();
   stroke(150);
-  strokeWeight(2);
+  strokeWeight(1);
   
   // Draw all orbits and their dots
   for (let orbit of orbits) {
@@ -92,6 +98,7 @@ function drawDot(x, y) {
 function checkHover(dotX, dotY) {
   let distToDot = dist(mouseX, mouseY, dotX, dotY);
   if (distToDot < 10) {
+    image(showImage, mouseX - contributionPreviewWidth / 2, mouseY - contributionPreviewHeight - contributionPreviewSpacing, contributionPreviewWidth, contributionPreviewHeight);
     cursor('pointer');
   } else if (cursor() === 'pointer') {
     cursor(HAND);
