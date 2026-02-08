@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GitHub Contributions Orbit</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    .container:active {
+      cursor: grabbing;
+    }
+
+    .orbit-system {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s ease-out;
+    }
+
+    .orbit {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border: 1px solid #969696;
+      border-radius: 50%;
+      transition: all 0.15s ease-out;
+    }
+
+    .orbit-1 {
+      width: 550px;
+      height: 300px;
+    }
+
+    .orbit-2 {
+      width: 400px;
+      height: 200px;
+    }
+
+    .dot {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: #2dba4e;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform-origin: center;
+      transition: transform 0.1s ease-out;
+      cursor: pointer;
+    }
+
+    /* Dots positioned dynamically via JavaScript */
+    .dot {
+      transition: none; /* Remove transition to prevent straight-line interpolation */
+    }
+
+    .logo {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 40px;
+      height: 40px;
+      z-index: 10;
+    }
+
+    .preview {
+      position: fixed;
+      width: 191px;
+      height: 100px;
+      background: #f6f8fa;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 1000;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(149, 157, 165, 0.2);
+    }
+
+    .preview.visible {
+      opacity: 1;
+    }
+
+    .preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Animation classes for momentum */
+    .orbit-system.animating {
+      transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    .orbit.animating {
+      transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="container">
+    <div class="orbit-system" id="orbitSystem">
+      <div class="orbit orbit-1">
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+      <div class="orbit orbit-2">
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23181717'%3E%3Cpath d='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z'/%3E%3C/svg%3E" alt="GitHub Logo" class="logo">
+    </div>
+  </div>
+
+  <div class="preview" id="preview">
+    <img src="https://opengraph.githubassets.com/1a2b3c/facebook/react/pull/27000" alt="Contribution Preview">
+  </div>
+
+  <script>
+    const container = document.getElementById('container');
+    const orbitSystem = document.getElementById('orbitSystem');
+    const orbitsElements = document.querySelectorAll('.orbit');
+    const dots = document.querySelectorAll('.dot');
+    const preview = document.getElementById('preview');
+
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+    let velocityX = 0;
+    let velocityY = 0;
+    let currentRotation = 0;
+    let currentScale = 1.0;
+    const friction = 0.90;
+
+    // Initial random angles for dots
+    const dotAngles = [
+      Math.random() * Math.PI * 2,
+      Math.random() * Math.PI * 2,
+      Math.random() * Math.PI * 2,
+      Math.random() * Math.PI * 2
+    ];
+
+    const orbitConfigs = [
+        { width: 275, height: 150, dots: [0, 1] },
+        { width: 200, height: 100, dots: [2, 3] }
+    ];
+
+    function updateDotPositions() {
+      orbitConfigs.forEach((config, orbitIndex) => {
+        config.dots.forEach((dotIndex, dotInOrbit) => {
+          const angle = dotAngles[dotIndex];
+          const cosVal = Math.cos(angle);
+          const sinVal = Math.sin(angle);
+          
+          const dot = orbitsElements[orbitIndex].children[dotInOrbit];
+          const scaledHeight = config.height * currentScale;
+          
+          dot.style.transform = `translate(-50%, -50%) translate(${config.width * cosVal}px, ${scaledHeight * sinVal}px)`;
+        });
+      });
+    }
+
+    function updateOrbitHeights() {
+      const scales = [
+        { initial: 300, orbit: orbitsElements[0] },
+        { initial: 200, orbit: orbitsElements[1] }
+      ];
+
+      scales.forEach(({ initial, orbit }) => {
+        orbit.style.height = `${initial * currentScale}px`;
+      });
+    }
+
+    container.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      velocityX = 0;
+      velocityY = 0;
+      
+      // Remove animation classes
+      orbitSystem.classList.remove('animating');
+      orbitsElements.forEach(o => o.classList.remove('animating'));
+    });
+
+    container.addEventListener('mousemove', (e) => {
+      // Handle preview on hover
+      let isHovering = false;
+      dots.forEach(dot => {
+        const rect = dot.getBoundingClientRect();
+        const dotCenterX = rect.left + rect.width / 2;
+        const dotCenterY = rect.top + rect.height / 2;
+        const distance = Math.sqrt(
+          Math.pow(e.clientX - dotCenterX, 2) + 
+          Math.pow(e.clientY - dotCenterY, 2)
+        );
+
+        if (distance < 10) {
+          isHovering = true;
+          preview.style.left = `${e.clientX - 95.5}px`;
+          preview.style.top = `${e.clientY - 120}px`;
+          preview.classList.add('visible');
+        }
+      });
+
+      if (!isHovering) {
+        preview.classList.remove('visible');
+      }
+
+      // Handle dragging
+      if (!isDragging) return;
+
+      const deltaX = e.clientX - startX;
+      const deltaY = e.clientY - startY;
+
+      velocityX = deltaX;
+      velocityY = deltaY;
+
+      startX = e.clientX;
+      startY = e.clientY;
+
+      // Update rotation based on horizontal drag
+      currentRotation += deltaX * -0.01;
+      dotAngles.forEach((angle, i) => {
+        dotAngles[i] += deltaX * -0.01;
+      });
+
+      // Update scale based on vertical drag
+      currentScale += deltaY * 0.005;
+      currentScale = Math.max(0.3, Math.min(1.5, currentScale));
+
+      updateOrbitHeights();
+      updateDotPositions();
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+
+      // Add animation classes for momentum
+      orbitSystem.classList.add('animating');
+      orbitsElements.forEach(o => o.classList.add('animating'));
+
+      // Apply momentum
+      let animationFrame;
+      const applyMomentum = () => {
+        if (Math.abs(velocityX) < 0.01 && Math.abs(velocityY) < 0.01) {
+          velocityX = 0;
+          velocityY = 0;
+          return;
+        }
+
+        currentRotation += velocityX * -0.01;
+        dotAngles.forEach((angle, i) => {
+          dotAngles[i] += velocityX * -0.01;
+        });
+
+        currentScale += velocityY * 0.005;
+        currentScale = Math.max(0.3, Math.min(1.5, currentScale));
+
+        velocityX *= friction;
+        velocityY *= friction;
+
+        updateOrbitHeights();
+        updateDotPositions();
+
+        animationFrame = requestAnimationFrame(applyMomentum);
+      };
+
+      animationFrame = requestAnimationFrame(applyMomentum);
+    });
+
+    // Initialize positions
+    updateDotPositions();
+  </script>
+</body>
+</html>
