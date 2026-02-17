@@ -145,7 +145,14 @@
     let velocityY = 0;
     let currentRotation = 0;
     let currentScale = 1.0;
-    const friction = 0.90;
+    let targetScale = 1.0;
+    const friction = 0.92;
+    const lerpFactor = 0.15; // Smooth transition factor (0-1, lower = smoother)
+
+    // Linear interpolation function for smooth transitions
+    function lerp(current, target, factor) {
+      return current + (target - current) * factor;
+    }
 
     // Initial random angles for dots
     const dotAngles = [
@@ -156,6 +163,8 @@
     ];
 
     function updateUI() {
+      // Smoothly lerp towards target scale
+      currentScale = lerp(currentScale, targetScale, lerpFactor);
       updateDotPositions();
       updateOrbitHeights();
     }
@@ -240,9 +249,9 @@
         dotAngles[i] += deltaX * -0.01;
       });
 
-      // Update scale based on vertical drag
-      currentScale += deltaY * 0.005;
-      currentScale = Math.max(0.3, Math.min(1.5, currentScale));
+      // Update target scale based on vertical drag (will lerp to this)
+      targetScale += deltaY * 0.005;
+      targetScale = Math.max(0.3, Math.min(1.5, targetScale));
 
       updateUI();
     });
@@ -268,8 +277,8 @@
           dotAngles[i] += velocityX * -0.01;
         });
 
-        currentScale += velocityY * 0.005;
-        currentScale = Math.max(0.3, Math.min(1.5, currentScale));
+        targetScale += velocityY * 0.002;
+        targetScale = Math.max(0.3, Math.min(1.5, targetScale));
 
         velocityX *= friction;
         velocityY *= friction;
